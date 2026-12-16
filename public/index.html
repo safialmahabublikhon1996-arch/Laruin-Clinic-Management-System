@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laruin Clinic Management System (Sample MVP)</title><link rel="stylesheet" href="styles.css"></head>
+<body>
+<aside>
+  <h1 id="clinicName">Laruin Clinic</h1>
+  <p class="tag">Laruin Clinic Management System — sample MVP, demo data only</p>
+  <label class="role">Demo role
+    <select id="role"><option>admin</option><option>receptionist</option><option>doctor</option><option>lab</option><option>pharmacist</option><option>accountant</option></select>
+  </label>
+  <nav id="nav"></nav>
+</aside>
+<main id="main"><p>Loading…</p></main>
+<!-- Core first, then one view script per module, in sidebar order.
+     Adding a module: add its line here + one line in modules/index.js.
+     See docs/MODULES.md and CONTRIBUTING.md. -->
+<script src="js/core.js"></script>
+<script src="/modules/dashboard/view.js"></script>
+<script src="/modules/patients/view.js"></script>
+<script src="/modules/doctors/view.js"></script>
+<script src="/modules/appointments/view.js"></script>
+<script src="/modules/opd-prescription/view.js"></script>
+<script src="/modules/diagnostics/view.js"></script>
+<script src="/modules/payment/view.js"></script>
+<script src="/modules/inventory/view.js"></script>
+<script src="/modules/reports/view.js"></script>
+<script src="/modules/users-roles/view.js"></script>
+<script src="/modules/settings/view.js"></script>
+</body></html>
