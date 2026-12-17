@@ -20,3 +20,16 @@ test('daily collection sums payments by date', () => {
   assert.equal(collectionOn(inv, '2026-12-16'), 1100);
   assert.equal(collectionOn(inv, '2026-12-15'), 0);
 });
+const { applyPayment, collectionByMethod } = require('../modules/payment/logic');
+test('partial payment later reduces due and flips status', () => {
+  const inv = { items: [{ name: 'CBC', qty: 1, price: 400 }], discount: 0, paid: 100 };
+  const r1 = applyPayment(inv, 200);
+  assert.deepEqual([r1.paid, r1.due, r1.status], [300, 100, 'partial']);
+  const r2 = applyPayment({ ...inv, paid: r1.paid }, 100);
+  assert.deepEqual([r2.due, r2.status], [0, 'paid']);
+  assert.ok(applyPayment(inv, 0).error);
+});
+test('collection by method within range', () => {
+  const inv = [{ payments: [{ date: '2026-12-16', amount: 300, method: 'bKash' }, { date: '2026-12-10', amount: 500, method: 'cash' }] }];
+  assert.deepEqual(collectionByMethod(inv, '2026-12-16', '2026-12-16'), { bKash: 300 });
+});

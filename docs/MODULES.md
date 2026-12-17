@@ -34,6 +34,13 @@ Every module exports exactly this shape from `modules/<name>/index.js`:
 ```js
 module.exports = {
   name: 'inventory',          // unique, kebab-case, matches the folder
+  toggle: {                   // REQUIRED: registers the module in the SaaS toggle system
+    label: 'Pharmacy & Inventory', view: 'Pharmacy & Inventory', // view = sidebar label
+    category: 'Pharmacy', description: 'Medicine stock, expiry, alerts.',
+    core: false,              // core modules (dashboard, settings) can never be disabled
+    dependsOn: [],            // modules that must be on for this one to work
+    packages: ['diagnostic-centre', 'full-hospital'], // presets that include it
+  },
   collections: ['medicines'], // data collections this module OWNS (may be [])
   seed(today) { return { medicines: [ /* sample rows */ ] }; },  // optional
   register(router) { /* add routes under /api/<own-resource> only */ },
@@ -101,11 +108,39 @@ that system (an adapter is enough — missing collections count as empty):
 
 Covered by `test/dashboard.test.js`, including the missing-collections case.
 
+## SaaS modules & packages (toggle system)
+
+Every module can be enabled/disabled per client from **Settings > Modules &
+Packages**, like SaaS packages. Presets: **Basic Clinic** (no diagnostics
+lab, no pharmacy stock), **Diagnostic Centre** (tests + inventory, no OPD
+prescription), **Full Hospital** (everything, including hospital-only
+modules such as IPD/ambulance/blood bank as they are added). Any manual
+change makes the package `custom`.
+
+Rules (pure logic in `core/module-toggle.js`, state in
+`settings.package` / `settings.modules`):
+
+- Disabled module = hidden from the sidebar/dashboard, its API returns
+  `403 { code: 'module_disabled' }`, and **its data is preserved** untouched.
+- Enabling a module auto-enables its `dependsOn` modules.
+- Disabling a module that enabled modules depend on is refused (`409` with
+  the dependent list) unless the user confirms cascade-disable.
+- Core modules (dashboard, settings) can never be disabled.
+- Billing works without pharmacy/IPD: only pharmacy line items need the
+  inventory module, and they are refused with a clear message while it is off.
+- API: `GET /api/modules`, `PUT /api/modules/:name {enabled, cascade?}`,
+  `POST /api/modules/preset {package}`. Generic `PUT /api/settings` cannot
+  change package/modules.
+- A newly added module defaults to its membership in the client's current
+  package, so hospital-only modules stay off for Basic Clinic clients.
+
 ## Adding a new module
 
 1. Create `modules/<name>/` with `index.js`, `view.js`, `README.md`
    (copy a small module like `doctors/` as a template).
 2. Add one line to `modules/index.js` and one `<script>` line to
-   `public/index.html`, in the sidebar position you want.
+   `public/index.html`, in the sidebar position you want. Include the
+   `toggle` metadata above (label/view/category/dependsOn/packages) so the
+   module registers itself in the toggle system and package presets.
 3. Add `test/<name>.test.js` for any logic in `logic.js`.
 4. Open one PR: branch `feature/<name>-<short-description>`.
