@@ -31,3 +31,26 @@ test('dashboard contract: tolerates missing collections (adapter data)', () => {
   assert.deepEqual(d.queue, []);
   assert.deepEqual(d.settings, {});
 });
+test('dashboard aggregates: due, week, doctor load, test status', () => {
+  const d = buildDashboard({
+    doctors: [{ id: 'd1', name: 'Dr A' }],
+    appointments: [
+      { date: '2026-12-16', status: 'in-consult', serial: 1, doctorId: 'd1' },
+      { date: '2026-12-16', status: 'done', serial: 2, doctorId: 'd1' },
+    ],
+    invoices: [
+      { date: '2026-12-16', due: 300, payments: [{ date: '2026-12-16', amount: 300 }] },
+      { date: '2026-12-14', due: 0, payments: [{ date: '2026-12-14', amount: 200 }] },
+    ],
+    testOrders: [{ status: 'ordered' }, { status: 'reported' }],
+    patients: [{ id: 'p1', createdAt: '2026-12-16' }],
+    medicines: [{ name: 'X', stock: 5, reorderLevel: 10, expiry: '2026-12-01' }],
+  }, '2026-12-16');
+  assert.equal(d.dueTotal, 300);
+  assert.equal(d.weekCollection, 500);
+  assert.equal(d.week.length, 7);
+  assert.equal(d.doctorLoad['Dr A'], 2);
+  assert.equal(d.testStatus.ordered, 1);
+  assert.equal(d.expired.length, 1);
+  assert.equal(d.queue.length, 1, 'in-consult stays in queue');
+});

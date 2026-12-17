@@ -2,3 +2,9 @@ node_modules/
 data/db.json
 *.log
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+*secret*.json

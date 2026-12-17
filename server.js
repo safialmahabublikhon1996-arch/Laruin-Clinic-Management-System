@@ -12,6 +12,7 @@ const crypto = require('node:crypto');
 const { createStore } = require('./core/store');
 const { Router } = require('./core/router');
 const modules = require('./modules');
+const toggle = require('./core/module-toggle');
 
 const PORT = process.env.PORT || 4173;
 const DB_FILE = process.env.DB_FILE || path.join(__dirname, 'data', 'db.json');
@@ -24,6 +25,19 @@ const store = createStore(DB_FILE, seedData);
 /* Existing db.json from an older version may miss newer collections. */
 for (const m of modules) for (const c of m.collections) store.db[c] = store.db[c] || [];
 store.db.settings = store.db.settings || seedData.settings;
+/* SaaS toggle state: initialise for old DBs (all modules on = full hospital),
+   and backfill any module added since the DB was created. */
+{
+  const problems = toggle.validateCatalog(modules);
+  if (problems.length) console.error('Module catalog problems:', problems.join('; '));
+  const state = toggle.resolveState(modules, store.db.settings);
+  if (store.db.settings.package !== state.package ||
+      JSON.stringify(store.db.settings.modules) !== JSON.stringify(state.enabled)) {
+    store.db.settings.package = state.package;
+    store.db.settings.modules = state.enabled;
+    store.save();
+  }
+}
 
 function send(res, code, body, type = 'application/json') {
   res.writeHead(code, { 'Content-Type': type });
@@ -39,6 +53,10 @@ function readBody(req) {
 
 const ctx = {
   db: store.db,
+  moduleEnabled: name => toggle.isEnabled(modules, store.db.settings, name),
+  moduleCatalog: () => toggle.moduleCatalog(modules, store.db.settings),
+  setModuleEnabled: (name, enabled, opts) => toggle.setModule(modules, store.db.settings, name, enabled, opts),
+  applyPackage: packageId => toggle.applyPreset(modules, packageId),
   save: store.save,
   send,
   readBody,
@@ -47,7 +65,10 @@ const ctx = {
 };
 
 const router = new Router();
-for (const m of modules) m.register(router);
+/* Each module registers through a scoped router so its routes are tagged
+   with the module name — that tag is what the toggle gate checks. */
+for (const m of modules)
+  m.register({ add: (method, pattern, handler) => router.add(method, pattern, handler, m.name) });
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 function serveFile(res, full) {

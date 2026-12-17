@@ -12,8 +12,6 @@ product.
 All seed data is **clearly labelled sample/demo data** — not real patients,
 not client results or reviews.
 
-> **Name note:** "Laruin" spelling is to be confirmed by the project owner.
-
 ## Run
 
 Requires Node.js 18+ (tested on Node 24). No dependencies to install, no
@@ -35,7 +33,16 @@ Unit tests live per module in `test/<module>.test.js` and cover billing
 total/discount/due, appointment serials, diagnostic status flow, low-stock
 and expiry detection, daily collection, test-wise revenue, the dashboard
 data contract, and the module registry rules.
-CI runs the same tests on push/PR (`.github/workflows/ci.yml`).
+A CI workflow file (`.github/workflows/ci.yml`) is included in the source
+tree; add it to the GitHub repository to run the same tests on push/PR.
+
+## Packages (SaaS module toggle)
+
+From **Settings > Modules & Packages** each client takes only the modules it
+needs: **Basic Clinic**, **Diagnostic Centre**, or **Full Hospital** presets,
+or any custom mix. A disabled module disappears from the menu, its API
+closes, and its data is preserved for when it is switched back on. See
+[`docs/MODULES.md`](docs/MODULES.md) for the rules.
 
 ## Modules
 
@@ -45,17 +52,17 @@ its own pull request without conflicting with other features. See
 
 | Module folder | Feature | Owns data |
 |---|---|---|
-| `modules/dashboard/` | Counts, today's collection, waiting queue, low-stock alerts | — (reads others, via a documented data contract) |
-| `modules/patients/` | Patient registry: add / list / search, blood group | `patients` |
-| `modules/doctors/` | Specialty, chamber, consultation fee, days/time | `doctors` |
-| `modules/appointments/` | Booking with automatic per-doctor daily serial | `appointments` |
-| `modules/opd-prescription/` | OPD visits, Bengali dosage instructions, advised tests | `visits` |
-| `modules/diagnostics/` | Test catalog (BDT), sample status flow, result entry | `tests`, `testOrders` |
-| `modules/payment/` | Invoice, discount, paid/due, cash/bKash/Nagad/card | `invoices` |
-| `modules/inventory/` | Medicine stock, batch, expiry, reorder alerts | `medicines` |
-| `modules/reports/` | Daily collection, due list, test-wise revenue | — (read-only) |
-| `modules/users-roles/` | Demo users/roles (admin…accountant) | `users` |
-| `modules/settings/` | Clinic name, address, phone, currency | `settings` |
+| `modules/dashboard/` | Queue, today/7-day collection chart, due, doctor load, test status, alerts | — (reads others, via a documented data contract) |
+| `modules/patients/` | Registry + click-through profile with full history, edit/delete | `patients` |
+| `modules/doctors/` | Click-through profile (ID, specialty, chamber, fee, schedule), edit/deactivate | `doctors` |
+| `modules/appointments/` | Full booking form, auto serial, status flow, date/doctor/status filters, edit/cancel | `appointments` |
+| `modules/opd-prescription/` | Visits, multi-medicine prescription, Bengali dosage, printable pad | `visits` |
+| `modules/diagnostics/` | Catalog add/edit with parameters, orders, sample flow, result entry, printable report | `tests`, `testOrders` |
+| `modules/payment/` | Invoice (consultation+tests+pharmacy), partial payment, due collection, printable receipt | `invoices` |
+| `modules/inventory/` | Medicine add/edit, stock in/out/sale/adjust, batch/expiry, low-stock + expired alerts, movements | `medicines`, `stockMovements` |
+| `modules/reports/` | Date-range collection by method/day, due, doctor-wise, test-wise, stock/expiry | — (read-only) |
+| `modules/users-roles/` | Demo users CRUD + intended permissions table (not enforced yet) | `users` |
+| `modules/settings/` | Clinic identity, prefixes, print footer — saved and used in prints | `settings` |
 
 The **dashboard is its own module with a stable data contract**
 (`GET /api/dashboard`, documented in `docs/MODULES.md`), so the dashboard can
@@ -97,9 +104,10 @@ This is a **demo MVP, not a production medical record system**:
   data yet.
 - JSON file store: fine for demo/single-PC use; not safe for concurrent
   multi-user writes, no transactions, no audit trail, no automatic backup.
-- No prescription print/PDF, no SMS/WhatsApp reminders, no payment-gateway
+- Browser printing exists for prescription/report/receipt (window.print);
+  no PDF generation, no SMS/WhatsApp reminders, no payment-gateway
   integration (bKash/Nagad/card are recorded as method labels only), no data
-  encryption.
+  encryption. Editing invoice items does not re-adjust pharmacy stock.
 
 Before real patient data: real login + per-role permissions, a proper
 database (e.g. PostgreSQL/SQLite), audit log, backups, HTTPS, and access
@@ -107,8 +115,8 @@ control per clinic.
 
 ## Roadmap (phase 2)
 
-IPD/bed management, blood bank, ambulance, HR & payroll, prescription
-printing, SMS/WhatsApp reminders, real auth + database, multi-branch
+IPD/bed management, blood bank, ambulance, HR & payroll,
+SMS/WhatsApp reminders, real auth + database, multi-branch
 support — each as its own module, each in its own PR.
 
 ## License

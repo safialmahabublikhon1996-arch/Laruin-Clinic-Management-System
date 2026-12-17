@@ -1,15 +1,15 @@
 'use strict';
-const { collectionOn } = require('../payment/logic');
-const { testWiseRevenue } = require('./logic');
-
+const { buildReports } = require('./logic');
 module.exports = {
   name: 'reports',
+  toggle: { label: 'Reports', view: 'Reports', category: 'Billing', dependsOn: ['payment'], packages: ['basic-clinic', 'diagnostic-centre', 'full-hospital'], description: 'Collection, due, doctor-wise and test-wise reports.' },
   collections: [],
   register(router) {
-    router.add('GET', '/api/reports', (ctx, req, res) => ctx.send(res, 200, {
-      todayCollection: collectionOn(ctx.db.invoices || [], ctx.today()),
-      dueList: (ctx.db.invoices || []).filter(i => (i.due || 0) > 0),
-      testWiseRevenue: testWiseRevenue(ctx.db.testOrders || [], ctx.db.tests || []),
-    }));
+    router.add('GET', '/api/reports', (ctx, req, res, params, query) =>
+      ctx.send(res, 200, buildReports(ctx.db, {
+        from: query.get('from') || undefined,
+        to: query.get('to') || undefined,
+        today: ctx.today(),
+      })));
   },
 };
